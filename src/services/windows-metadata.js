@@ -37,7 +37,9 @@ class WindowsMetadata {
 const metadata=new WindowsMetadata();
 async function verifyWindowsSafety(target,operation='delete'){
   const result=await metadata.get(target),attributes=result.attributes;
-  if(attributes&4)throw new Error('Windows sistem özniteliği olan dosyalar değiştirilemez.');
+  // Selecting a destination does not modify that directory's contents or
+  // attributes. Volume roots and user folders may carry the System bit too.
+  if(operation!=='destination'&&(attributes&4))throw new Error('Windows sistem özniteliği olan dosyalar değiştirilemez.');
   if(attributes&(0x400|0x1000|0x40000|0x400000))throw new Error('Bağlantı, çevrimdışı dosya veya bulut yer tutucusu değiştirilemez. Dosya Gezgini’ni kullanın.');
   if(operation==='move'&&(attributes&(0x200|0x800|0x4000)))throw new Error('Seyrek, sıkıştırılmış veya şifrelenmiş dosyalar için Windows Dosya Gezgini ile taşıma kullanın; özel depolama özellikleri korunmalıdır.');
   if(operation==='move'&&result.hasNamedStreams&&!Array.isArray(result.streams))throw new Error('Ek NTFS veri akışları listelenemedi; dosya korundu.');

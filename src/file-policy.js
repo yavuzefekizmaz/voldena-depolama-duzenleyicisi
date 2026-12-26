@@ -26,7 +26,10 @@ function describePath(target, meta = {}) {
   if (!isDir && name === 'microsoft.listsync.db') description = 'Microsoft Lists / liste eşitleme veritabanı olabilir. Adı bu kullanıma işaret eder; sahip uygulama doğrulanmadığı için silme önerilmez.';
   let risk = 'unknown', canDelete = false, canMove = false;
   const windows = win(process.env.SystemRoot || 'C:\\Windows');
-  const protectedPath = p === windows || p.startsWith(windows + '\\') || /(^|\\)(system volume information|recovery|\$recycle\.bin|\$extend|\$secure|\$mft|\$boot)(\\|$)/.test(p) || /(^|\\)(pagefile\.sys|swapfile\.sys|hiberfil\.sys|bootmgr|bootnxt|ntldr|bcd|dumpstack\.log(?:\.tmp)?)$/.test(p) || /(^|\\)(efi|boot)(\\|$)/.test(p) || /^[a-z]:\\?$/.test(p);
+  // Reserved volume entries apply at the drive root, not to personal folders
+  // with the same names (for example Documents/Recovery or a project's boot).
+  const reservedVolumeEntry = /^[a-z]:\\(?:system volume information|recovery|\$recycle\.bin|\$extend|\$secure|\$mft|\$boot|efi|boot)(?:\\|$)/.test(p);
+  const protectedPath = p === windows || p.startsWith(windows + '\\') || reservedVolumeEntry || /(^|\\)(pagefile\.sys|swapfile\.sys|hiberfil\.sys|bootmgr|bootnxt|ntldr|bcd|dumpstack\.log(?:\.tmp)?)$/.test(p) || /^[a-z]:\\?$/.test(p);
   const application = /(^|\\)(program files(?: \(x86\))?|programdata|windowsapps|appdata|msocache|node_modules|\.git|\.venv|venv|steamapps|xboxgames)(\\|$)/.test(p);
   if (protectedPath || (Number(meta.attributes) & 4)) {
     risk = 'protected'; description = 'Windows veya korumalı sistem verisi. El ile silmek ya da taşımak Windows’un çalışmasını veya kurtarma özelliğini bozabilir. ' + (p.includes('winsxs') ? 'WinSxS, Windows bileşen deposudur; alan yönetimi için Windows Depolama / Disk Temizleme kullanılmalıdır.' : description);
@@ -44,6 +47,13 @@ function describePath(target, meta = {}) {
     const reservedPersonalRoot = isDir && (normalize(target) === normalize(os.homedir()) || /^(users|desktop|masaüstü|documents|belgeler|downloads|indirilenler|pictures|resimler|videos|videolar|music|müzik|onedrive(?: - .+)?)$/.test(name));
     if (isDir && !otherProfile && !reservedPersonalRoot) { risk='personal';canMove=true;description+=' Taşımadan önce bütün alt dosyalar doğrulanır; uygulama veya sistem bileşeni varsa işlem durdurulur.'; }
     else if (ordinary && !otherProfile && (!executable || installerLocation) && (knownUserRoot || userHome || !/^[a-z]:\\users\\/i.test(p))) { risk = 'personal'; canDelete = true; canMove = true; }
+    else if (!isDir && userHome && ['Kaynak kod ve proje', 'Tanımlanamayan dosya'].includes(category)) {
+      // A user's project or extensionless document is actionable even when its
+      // content is unknown. Keep unknown files out of automatic recommendations.
+      canDelete = true;
+      canMove = true;
+      if (category === 'Kaynak kod ve proje') risk = 'personal';
+    }
     else if (executable) {risk = 'caution'; description += ' Çalıştırılabilir uygulama bileşenleri yalnızca konumlarına bakılarak kurulum artığı sayılamaz.';}
     else if (category === 'Disk ve sanal makine imajı' || category === 'Veritabanı / uygulama verisi') risk = 'caution';
   }
@@ -79,7 +89,11 @@ async function assertMutable(target, options = {}) {
   if (normalize(actual) !== normalize(resolved)) throw new Error('Bağlantı üzerinden işlem yapılamaz.');
   const classification = describePath(resolved, {isDir:stats.isDirectory(), nlink:stats.nlink});
   // Cache permission is narrow: only files beneath explicit, non-system roots.
-  const cache = options.operation === 'delete' && stats.isFile() && (options.cacheRoots || []).some(root => inside(resolved, root) && normalize(resolved) !== normalize(root)) && classification.risk !== 'protected';
+  const windowsTemp = path.join(process.env.SystemRoot || 'C:\\Windows', 'Temp');
+  const cacheRoot = (options.cacheRoots || []).find(root => inside(resolved, root) && normalize(resolved) !== normalize(root));
+  const approvedWindowsTemp = cacheRoot && normalize(cacheRoot) === normalize(windowsTemp);
+  const cache = options.operation === 'delete' && stats.isFile() && cacheRoot &&
+    (classification.risk !== 'protected' || approvedWindowsTemp);
   if (!(options.operation === 'move' ? classification.canMove : classification.canDelete) && !cache) throw new Error('Bu öğe korumalı veya içeriği doğrulanmamış. Windows ya da ilgili uygulamanın kendi yönetimini kullanın.');
   return {path:actual,stats,classification};
 }

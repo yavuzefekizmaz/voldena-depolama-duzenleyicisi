@@ -24,6 +24,7 @@
         <button class="nav-tab" data-tab="large"><span class="nav-icon">▣</span><span>Büyük dosyalar</span><small id="badgeLargeFiles"></small></button>
         <button class="nav-tab" data-tab="cleanups"><span class="nav-icon">✦</span><span>Yer açma önerileri</span></button>
         <button class="nav-tab" data-tab="programs"><span class="nav-icon">▦</span><span>Kurulu uygulamalar</span></button>
+        <button class="nav-tab" data-tab="ai"><span class="nav-icon">◉</span><span>ChatGPT / Codex</span></button>
         <button class="nav-tab" data-tab="drives"><span class="nav-icon">▱</span><span>Sürücü durumu</span></button><button class="nav-tab" data-tab="settings"><span class="nav-icon">⚙</span><span>Ayarlar</span></button>
       </nav>
       <div class="sidebar-bottom"><div class="sidebar-note"><span class="tiny-dot"></span>Dosyalarını tanı. Bilerek yer aç.</div></div>
@@ -71,6 +72,15 @@
         <div class="program-toolbar"><label class="search-box"><span>⌕</span><input id="programSearchInput" type="search" placeholder="Uygulama ara" aria-label="Kurulu uygulama ara"></label><button id="btnWindowsApps" class="button">Windows uygulama ayarları ↗</button></div><div id="programsList" class="programs-list"></div>
       </section>
       <section id="tab-drives" class="tab-content scroll-page"><div class="page-toolbar"><div><h2>Sürücü durumu</h2><p>Windows'un bildirdiği kullanılan alan ile bulunan dosya boyutlarını karşılaştır.</p></div></div><div id="allDrivesGrid" class="drives-grid"></div><div class="inline-message">Dosya boyutu, diskte ayrılan alan ve sürücünün kullanılan alanı farklı ölçümlerdir. İzin verilmeyen klasörler, dosya sistemi kayıtları, geri yükleme verileri, sıkıştırma ve sabit bağlantılar fark oluşturabilir. Tarama kapsamındaki farklar üstte açıklanır.</div></section>
+      <section id="tab-ai" class="tab-content scroll-page">
+          <div class="page-toolbar"><div><h2>ChatGPT / Codex depolaması</h2></div><div class="button-group"><button id="btnAIClean" class="button">Önbellekleri incele</button><button id="btnAIRefresh" class="button">Yenile</button></div></div>
+          <p class="settings-hint">Konumları açarak tüm erişilebilen dosyaları inceleyebilirsin. Proje bilgisi doğrulanabildiğinde gösterilir. Taşıma için ChatGPT ve Codex kapalı olmalıdır.</p>
+          <div id="aiStorageStatus" class="inline-message" role="status">Depolama hesaplanıyor…</div>
+          <div id="aiStorageRoots" class="ai-storage-roots"></div>
+          <div class="ai-storage-tools"><button id="btnAIUp" class="button" disabled>Üst klasör</button><span id="aiStoragePath" class="mono"></span><input id="aiStorageSearch" type="search" class="input" placeholder="Bu klasörde ara" aria-label="ChatGPT/Codex dosyalarında ara"></div>
+          <div class="table-shell ai-storage-table"><table class="data-table"><thead><tr><th>Ad / konum</th><th>Boyut</th><th>Proje / kullanım amacı</th><th>İşlemler</th></tr></thead><tbody id="aiStorageRows"></tbody></table></div>
+          <div class="pagination"><button id="btnAIPrev" class="button">Önceki</button><span id="aiStoragePage"></span><button id="btnAINext" class="button">Sonraki</button></div>
+        </section>
       <section id="tab-settings" class="tab-content scroll-page">
         <div class="page-toolbar"><div><h2>Ayarlar</h2><p>Voldena'yı çalışma biçimine göre düzenle.</p></div><span id="settingsSaveStatus" class="muted"></span></div>
         <div class="settings-subnav"><button class="active" data-settings-tab="general">Genel</button><button data-settings-tab="history">İşlem geçmişi</button><button data-settings-tab="logs">Teknik günlük</button></div>
@@ -90,5 +100,6 @@
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
   <script src="renderer.js"></script>
   <script src="restore-ui.js"></script>
+  <script src="ai-storage-ui.js"></script>
 </body>
 </html>

@@ -16,7 +16,10 @@ async function validateDestination(directory){
  if(typeof directory!=='string'||!path.isAbsolute(directory)||directory.startsWith('\\\\')||directory.includes('\0'))throw new Error('Yerel bir hedef klasör seçin.');
  const resolved=path.resolve(directory),real=await fs.promises.realpath(resolved);if(normalized(real)!==normalized(resolved))throw new Error('Bağlantı üzerinden yönlendirilen hedef desteklenmiyor.');
  for(let p=resolved;;p=path.dirname(p)){if((await fs.promises.lstat(p)).isSymbolicLink())throw new Error('Hedef yolunda klasör bağlantısı var.');if(p===path.dirname(p))break;}
- const stats=await fs.promises.stat(resolved);if(!stats.isDirectory())throw new Error('Hedef bir klasör olmalı.');const windows=await verifyWindowsSafety(resolved,'destination');const policy=describePath(resolved,{isDir:true});if(['protected','caution'].includes(policy.risk))throw new Error('Sistem veya uygulama veri klasörüne taşınamaz.');return {directory:resolved,stats,windows};
+ const stats=await fs.promises.stat(resolved);if(!stats.isDirectory())throw new Error('Hedef bir klasör olmalı.');const windows=await verifyWindowsSafety(resolved,'destination');const policy=describePath(resolved,{isDir:true});
+ const volumeRoot=resolved===path.parse(resolved).root;
+ if(!volumeRoot&&['protected','caution'].includes(policy.risk))throw new Error('Sistem veya uygulama veri klasörüne taşınamaz.');
+ return {directory:resolved,stats,windows};
 }
 async function snapshotTree(source){
  const files=[],directories=[],queue=[source];let bytes=0;

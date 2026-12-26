@@ -1,22 +1,22 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "artifacts": [
     {
-      "file": "Voldena-Storage-2.2.0-x64-setup.exe",
-      "bytes": 121606334,
-      "sha256": "c8c63434e950be7fe7d53d1229d7794c885c3e177398cf2af5256735f9e13606",
+      "file": "Voldena-Storage-2.3.0-x64-setup.exe",
+      "bytes": 121613899,
+      "sha256": "eace804c4f1a1d39d442dd365de21891c7dd6b45277a588e9ca09e95b3f5bcdd",
       "executionLevel": "requireAdministrator"
     },
     {
-      "file": "Voldena-Storage-2.2.0-x64-portable.exe",
-      "bytes": 110787303,
-      "sha256": "103b397cbcbad0006610291e9008148970f81431788508cf7f450f6d263606dc",
+      "file": "Voldena-Storage-2.3.0-x64-portable.exe",
+      "bytes": 110793350,
+      "sha256": "3a57a5ad0be01a9e6eb059f5f0670ca687df9a88d48c80a4c1732268901267cb",
       "executionLevel": "requireAdministrator"
     },
     {
       "file": "win-unpacked/VoldenaStorage.exe",
       "bytes": 249798656,
-      "sha256": "71c0732d946873c7d81995314699f081a5c00cfa0da3f1daadf0845b24190903",
+      "sha256": "26bec375539d99fe48ed84521edb7619e5fe534f601724d17d4b621282ba41a3",
       "executionLevel": "requireAdministrator"
     }
   ],

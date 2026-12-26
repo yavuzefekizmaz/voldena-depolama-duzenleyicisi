@@ -1,4 +1,6 @@
-# Voldena 2.2.0 — güncel durum
+# Voldena 2.3.0 — güncel durum
+
+Güncel sürümün dosya işlemi düzeltmeleri, Temp/NVIDIA temizliği ve ChatGPT/Codex depolama sekmesi [SURUM-2.3.0.md](SURUM-2.3.0.md) içinde açıklanır. Aşağıdaki bölümler önceki teslimat kayıtlarıdır.
 
 1 Kasım 2026 güncellemesinin değişiklikleri, testleri ve sınırları [SURUM-2.2.0.md](SURUM-2.2.0.md) içindedir. Aşağıdaki 2.1.0 notları önceki teslimatın tarihsel kaydıdır. Güncel paket kayıtları PAKETLER.json içindedir.
 

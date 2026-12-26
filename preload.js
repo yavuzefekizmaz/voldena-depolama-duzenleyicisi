@@ -3,6 +3,7 @@ const {contextBridge,ipcRenderer}=require('electron');
 const invoke=channel=>(...args)=>ipcRenderer.invoke(channel,...args);
 const listen=channel=>callback=>{const handler=(_event,value)=>callback(value);ipcRenderer.on(channel,handler);return()=>ipcRenderer.removeListener(channel,handler);};
 contextBridge.exposeInMainWorld('api',{
+  scanAIStorage:invoke('scan-ai-storage'),getAIChildren:invoke('get-ai-children'),planAIMove:invoke('plan-ai-move'),executeAIMove:invoke('execute-ai-move'),cancelAIMove:invoke('cancel-ai-move'),onAIStorageProgress:listen('ai-storage-progress'),
   selectScan:invoke('select-scan'),getDrives:invoke('get-drives'),selectFolderDialog:invoke('select-folder-dialog'),startScan:invoke('start-scan'),stopScan:invoke('stop-scan'),pauseScan:invoke('pause-scan'),resumeScan:invoke('resume-scan'),
   getChildren:invoke('get-children'),getLargeFiles:invoke('get-large-files'),searchTree:invoke('search-tree'),
   getScanDiagnostics:invoke('get-scan-diagnostics'),getThumbnail:invoke('get-thumbnail'),getFileIcon:invoke('get-file-icon'),

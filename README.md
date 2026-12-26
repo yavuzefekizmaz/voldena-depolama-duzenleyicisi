@@ -1,6 +1,6 @@
 # Voldena Depolama Düzenleyicisi
 
-Windows için yerel disk analizi ve kontrollü depolama yönetimi. Sürüm 2.2.0. [Güncelleme ve doğrulama notları](docs/SURUM-2.2.0.md).
+Windows için yerel disk analizi ve kontrollü depolama yönetimi. Sürüm 2.3.0. [Güncelleme ve doğrulama notları](docs/SURUM-2.3.0.md).
 
 ## Kullanım
 
@@ -12,7 +12,10 @@ GitHub Releases bölümündeki **setup.exe** kurulum içindir; **portable.exe** 
 - Büyük dosyalar 500 MB, 1 GB, 5 GB veya 10 GB eşikleriyle süzülür. Korumalı sistem ve uygulama verileri bu önerilerde gösterilmez. Uzantısız veya kaynağı bilinmeyen dosyalar otomatik olarak silinebilir sayılmaz.
 - Taşıma için hedef klasörü seçip planı onaylayın. Var olan dosyaların üzerine yazılmaz. Diskler arasında dosya kopyası SHA-256 ile doğrulanır; doğrulama tamamlanmadan kaynak kaldırılmaz. Açık dosya, bulut bağlantısı, özel NTFS veri akışı ve desteklenmeyen öznitelikler için işlem durdurulur.
 - Uygun masaüstü programları uygulama içinden doğrulanarak taşınabilir; eski kurulum yolu Windows klasör bağlantısıyla korunur. Çalışan programlar, servisler, sürücüler, anti-cheat ve özel dosyalar reddedilir. Windows paketli uygulamaları için paket yöneticisi kullanılır. Her programın taşınabileceği varsayılmaz.
-- Temizlik önce adayları gösterir ve onay ister. Eski önbellek dosyaları işlem öncesi yeniden doğrulanır. Geri Dönüşüm Kutusu seçeneği varsayılandır; disk alanı kutu boşaltıldığında açılır. WinSxS ve Windows Update temizliğini Windows yönetir.
+- Temizlik önce adayları gösterir ve onay ister. Eski önbellek dosyaları işlem öncesi yeniden doğrulanır. Normal dosya silmede Geri Dönüşüm Kutusu varsayılandır; disk alanı kutu boşaltıldığında açılır. WinSxS ve Windows Update temizliğini Windows yönetir.
+- Temp ve NVIDIA/DirectX/AMD önbellekleri ayrı kategorilerde listelenir. Hızlı temizlikte gerçek yer açmak için onay ekranında kalıcı temizleme işaretlidir. Yeni, kilitli veya değişmiş dosyalar korunur.
+- ChatGPT / Codex sekmesinde veri konumlarını, boyutları ve doğrulanabilen proje ilişkilerini inceleyebilirsiniz. Desteklenen dosya/klasörler uygulamalar kapalıyken başka NTFS diske taşınır ve eski yol bağlantıyla korunur. Hesap, canlı veritabanı ve Windows paketleri tek başına taşınmaz.
+- Kilit dosyası bulunan node_modules klasörleri ayrı seçim ve onayla temizlenebilir. Tekrar kurma komutu gösterilir. Sohbet ve proje içeriği korunur. Kilitli dosyalar atlanır, kalan nedenler sonuç ekranında listelenir.
 - Silme geçmişi otomatik silinmez. Teknik günlükler uygulama içinde okunur ve yaklaşık 8 MB ile sınırlandırılır; her ilerleme adımı için kayıt üretilmez. Kullanıcı veri klasörünü silmek veya diski kaybetmek geçmişi de kaybettirir; dışa aktarma ile yedekleyebilirsiniz.
 - Başlangıç, bildirim alanında açılma, masaüstü ve Başlat menüsü kısayolları ayarlardan değişir. Görev çubuğuna sabitleme Windows sağ tık menüsünden yapılır. Portable sürüm kalıcı başlangıç/kısayol kaydı oluşturmaz.
 - Güncellemeler GitHub Releases üzerinden kontrol edilir. Kurulu sürümde indirme boyutu, hız ve kalan süre gösterilir; indirme doğrulanınca açık dosya işlemleri beklenir ve kurulum başlar. Portable sürüm yeni EXE indirilerek değiştirilir.

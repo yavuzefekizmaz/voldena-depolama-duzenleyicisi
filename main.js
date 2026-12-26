@@ -14,6 +14,7 @@ const {AuditHistory,TechnicalLog}=require('./src/services/audit');
 const {applyWindowsIntegration}=require('./src/services/windows-integration');
 const {ProgramsService,powershell}=require('./src/services/programs');
 const {DesktopRelocation}=require('./src/services/desktop-relocation');
+const {AIStorage}=require('./src/services/ai-storage');
 const UpdateService=require('./src/services/updater');
 const {acknowledgePortableUpdate}=require('./src/services/portable-updater');
 const {metadata,verifyWindowsSafety}=require('./src/services/windows-metadata');
@@ -38,6 +39,9 @@ const send=(event,data)=>{if(mainWindow&&!mainWindow.isDestroyed()&&!mainWindow.
 const cleanup=new CleanupEngine({audit,log});
 const operations=new FileOperations({journalPath:path.join(baseDirectory,'move-journal.jsonl'),audit,emit:send,onRemoved:async p=>scanner.removeNodeFromTree(p)});
 const desktopRelocation=new DesktopRelocation({runner:powershell,audit,log,emit:send,directory:baseDirectory});
+const aiStorage=new AIStorage({directory:baseDirectory,runner:powershell,audit,emit:send,log});
+const cleanupDefinitions=cleanup.getDefinitions.bind(cleanup);
+cleanup.getDefinitions=async()=>[...await cleanupDefinitions(),await aiStorage.cacheDefinitions()];
 const programs=new ProgramsService({getNodeInfo:p=>scanner.getNodeInfo(p),emit:send,log,audit});
 const thumbnails=new Thumbnails({nativeImage,app,isCloudPath:async target=>{
   if(!drivesSnapshot)drivesSnapshot=await getDrives();
@@ -106,6 +110,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
       }
     }
     await desktopRelocation.recover();
+    await aiStorage.relocation.recover();
     const firstLaunch=!fs.existsSync(settings.file);await settings.load();
     if(firstLaunch&&app.isPackaged){try{const options=JSON.parse(await fs.promises.readFile(path.join(process.resourcesPath,'installer-options.json'),'utf8'));await settings.save(options);}catch(e){if(e.code!=='ENOENT')log('Kurulum seçenekleri okunamadı',e);}}
     createTray();createWindow();updater=new UpdateService(app,()=>settings.get(),send,log,{beforeInstall:prepareUpdateInstall,showInstallWindow:showUpdateInstallWindow,installError:updateInstallError});
@@ -206,8 +211,8 @@ handle('delete-multiple',(paths,toTrash=true)=>mutate(async()=>{
   for(const target of [...new Set(paths)])try{const item=await deleteOne(target,toTrash);result.successCount++;result.freedBytes+=item.freedBytes;result.removedBytes+=item.removedBytes;}catch(e){result.failCount++;result.errors.push(path.basename(String(target))+': '+e.message);}
   return result;
 }));
-handle('scan-cleanups',async()=>{log('Temizlik adayları taranmaya başladı');const result=await cleanup.scanAllRecommendations(data=>send('cleanups-progress',data));log('Temizlik adayları tarandı',result.summary);return result;});
-handle('clean-categories',(ids,paths,toTrash=true)=>mutate(async()=>{const result=await cleanup.cleanCategories(ids,paths,toTrash,p=>shell.trashItem(p));log('Temizlik tamamlandı',result);return result;}));
+handle('scan-cleanups',async(options={})=>{if(mutationRunning)throw new Error('Devam eden dosya işleminin bitmesini bekleyin.');const definitions=options.dependency?[await aiStorage.dependencyDefinition(requirePath(options.dependency))]:undefined;log('Temizlik adayları taranmaya başladı');const result=await cleanup.scanAllRecommendations(data=>send('cleanups-progress',data),{definitions,aiOnly:options.aiOnly===true,drive:options.drive?requirePath(options.drive):undefined});log('Temizlik adayları tarandı',result.summary);return result;});
+handle('clean-categories',(ids,paths,toTrash=true,scanId)=>mutate(async()=>{if(!scanId||scanId!==cleanup.scanId)throw new Error('Temizlik listesi değişti. Adayları yeniden tarayıp onaylayın.');const result=await cleanup.cleanCategories(ids,paths,toTrash,p=>shell.trashItem(p));log('Temizlik tamamlandı',result);return result;}));
 handle('plan-move',async paths=>{
   const answer=await dialog.showOpenDialog(mainWindow,{title:'Dosyaların taşınacağı klasörü seçin',buttonLabel:'Hedefi seç',properties:['openDirectory','createDirectory']});
   if(answer.canceled)return {success:false,canceled:true};return {success:true,plan:await operations.plan(paths,answer.filePaths[0])};
@@ -225,6 +230,11 @@ handle('save-settings',patch=>{
 handle('check-for-updates',()=>updater.check());
 handle('download-update',()=>updater.download());
 handle('install-update',()=>updater.install());
+handle('scan-ai-storage',()=>aiStorage.scan());
+handle('get-ai-children',(target,offset,search)=>aiStorage.children(requirePath(target),offset,search));
+handle('plan-ai-move',async target=>{requirePath(target);await aiStorage.assertClosed();const result=await dialog.showOpenDialog(mainWindow,{title:'ChatGPT/Codex verisinin hedef klasörünü seçin',properties:['openDirectory','createDirectory']});if(result.canceled)return {canceled:true};return aiStorage.plan(target,result.filePaths[0]);});
+handle('execute-ai-move',id=>mutate(async()=>{const result=await aiStorage.relocation.execute(String(id));log('ChatGPT/Codex verisi taşındı',{source:result.source,destination:result.destination});return result;}));
+handle('cancel-ai-move',()=>aiStorage.relocation.cancel());
 handle('get-programs',()=>programs.getPrograms({force:true}));
 handle('plan-desktop-move',async id=>{const item=(await programs.getPrograms()).items.find(p=>p.id===id&&p.kind==='win32'&&p.canMove);if(!item)throw new Error('Taşınabilir uygulama bulunamadı.');const choice=await dialog.showOpenDialog(mainWindow,{title:'Uygulamanın hedef üst klasörünü seçin',properties:['openDirectory','createDirectory']});if(choice.canceled)return {canceled:true};return desktopRelocation.plan(item,choice.filePaths[0]);});
 handle('cancel-desktop-move',()=>desktopRelocation.cancel());

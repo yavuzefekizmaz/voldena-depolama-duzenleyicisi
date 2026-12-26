@@ -158,11 +158,12 @@ function renderDrives() {
 }
 async function loadDrives() { try { state.drives = await call('getDrives'); if (!Array.isArray(state.drives)) state.drives = state.drives.items || []; renderDrives(); } catch (e) { toast(errorMessage(e), 'error'); } }
 function setTab(tab) {
-  state.tab = tab;$('btnExport').hidden=tab==='settings';
+  state.tab = tab;$('btnExport').hidden=tab==='settings'||tab==='ai';document.querySelector('.scan-panel').hidden=tab==='ai';
+  if(tab==='ai')window.loadAIStorage?.();
   document.querySelectorAll('.tab-content').forEach(x => x.classList.toggle('active', x.id === `tab-${tab}`));
   document.querySelectorAll('.nav-tab').forEach(x => x.classList.toggle('active', x.dataset.tab === tab || tab === 'analysis' && x.dataset.tab === 'tree'));
   if (tab === 'large') loadLarge();
-  if (tab === 'cleanups') { renderCleanup(); if(!state.cleanup&&!state.cleanupBusy)loadCleanup(); loadRecommendations(); }
+  if (tab === 'cleanups') { renderCleanup(); if((!state.cleanup||key(state.cleanup.scope)!==key(state.currentTarget))&&!state.cleanupBusy)loadCleanup(); loadRecommendations(); }
   if (tab === 'programs' && !state.programs.length) loadPrograms();
   if (tab === 'analysis') analysisTab(state.analysis.section);
 }
@@ -202,7 +203,7 @@ async function finishDriveScan(target,result){let view=driveViews.get(key(target
 async function startScan(target = state.currentTarget, force = true) {
   saveDriveView();state.selectedCleanup.clear();
   const known=driveViews.get(key(target));
-  if(!force&&known){++state.scanGeneration;state.currentTarget=target;Object.assign(state,known);await call('selectScan',target);paintSummary();renderDrives();await fetchChildren(state.treePath);renderTree();renderLarge();if(state.tab==='large')loadLarge();if(state.tab==='programs')renderPrograms();if(state.tab==='cleanups'){renderCleanup();loadRecommendations();}return;}
+  if(!force&&known){++state.scanGeneration;state.currentTarget=target;Object.assign(state,known);await call('selectScan',target);paintSummary();renderDrives();await fetchChildren(state.treePath);renderTree();renderLarge();if(state.tab==='large')loadLarge();if(state.tab==='programs')renderPrograms();if(state.tab==='cleanups'){renderCleanup();loadCleanup();loadRecommendations();}return;}
   await call('selectScan',target);
 
   if (!target) return;
@@ -360,7 +361,7 @@ function renderSelection() {
 
 async function loadCleanup() {
   if (state.cleanupBusy) return; state.cleanupBusy = true; $('btnRescanCleanups').disabled = true; $('cleanProgress').hidden = false; $('cleanProgress').textContent = 'Temizleme adayları inceleniyor…';
-  try { state.cleanup = await call('scanCleanups'); state.selectedCleanup.clear(); renderCleanup(); }
+  try { state.cleanup = await call('scanCleanups',{drive:state.currentTarget}); state.selectedCleanup.clear(); renderCleanup(); }
   catch (e) { toast(errorMessage(e), 'error'); }
   finally { state.cleanupBusy = false; $('btnRescanCleanups').disabled = false; $('cleanProgress').hidden = true; loadRecommendations(); }
 }
@@ -459,11 +460,11 @@ function cleanupDetails(id) {
   } });
   openModal(cat.title, 'TEMİZLEME AYRINTILARI', html, buttons);
 }
-function confirmCleanup(selected) {
+function confirmCleanup(selected, scanId=state.cleanup?.scanId, permanent=false) {
   selected = selected.filter(c => c.group !== 'review' && !c.action); if (!selected.length) return;
-  openModal('Temizlenecek kategorileri incele', 'TEMİZLİK ONAYI', `<p class="modal-subtitle">${number(selected.length)} kategori · yaklaşık ${bytes(selected.reduce((s, c) => s + c.totalBytes, 0))}. Gerçek boşalan alan kilitli dosyalara ve depolama özelliklerine göre değişebilir.</p><div class="modal-item-list">${selected.map(c => `<div class="modal-item"><div class="modal-item-info"><strong>${esc(c.title)}</strong><small>${esc(c.description)}</small></div><span class="size-value">${bytes(c.totalBytes)}</span></div>`).join('')}</div><label class="radio-choice"><input type="radio" name="cleanupMode" value="trash" checked><span><strong>Geri Dönüşüm Kutusu'na gönder</strong><small>Kutuyu boşaltana kadar sürücüdeki boş alan artmayabilir.</small></span></label><label class="radio-choice"><input type="radio" name="cleanupMode" value="permanent"><span><strong>Kalıcı temizle</strong><small>Geri alınamaz. Aday dosyalar silinmeden önce yeniden kontrol edilir.</small></span></label>`, [{ label: 'Vazgeç', click: closeModal }, { label: 'Onayla ve temizle', className: 'danger', id: 'btnExecuteCleanup', click: async () => {
+  openModal('Temizlenecek kategorileri incele', 'TEMİZLİK ONAYI', `<p class="modal-subtitle">${number(selected.length)} kategori · yaklaşık ${bytes(selected.reduce((s, c) => s + c.totalBytes, 0))}. Gerçek boşalan alan kilitli dosyalara ve depolama özelliklerine göre değişebilir.</p><div class="modal-item-list">${selected.map(c => `<div class="modal-item"><div class="modal-item-info"><strong>${esc(c.title)}</strong><small>${esc(c.description)}</small></div><span class="size-value">${bytes(c.totalBytes)}</span></div>`).join('')}</div><label class="radio-choice"><input type="radio" name="cleanupMode" value="trash" ${permanent?'':'checked'}><span><strong>Geri Dönüşüm Kutusu'na gönder</strong><small>Kutuyu boşaltana kadar sürücüdeki boş alan artmayabilir.</small></span></label><label class="radio-choice"><input type="radio" name="cleanupMode" value="permanent" ${permanent?'checked':''}><span><strong>Kalıcı temizle</strong><small>Geri alınamaz. Aday dosyalar silinmeden önce yeniden kontrol edilir.</small></span></label>`, [{ label: 'Vazgeç', click: closeModal }, { label: 'Onayla ve temizle', className: 'danger', id: 'btnExecuteCleanup', click: async () => {
     const trash = document.querySelector('input[name=cleanupMode]:checked')?.value !== 'permanent'; modalBusy(true);
-    try { const result = await call('cleanCategories', selected.map(c => c.id), [], trash); const count = result.deletedFiles ?? result.successCount ?? 0; const failed = result.failedCount ?? result.failCount ?? 0; toast(`${number(count)} dosya ${trash ? 'Geri Dönüşüm Kutusu’na gönderildi' : 'temizlendi'}.${failed ? ` ${number(failed)} dosya atlandı veya işlenemedi.` : ''}`, failed ? '' : 'success'); modalBusy(false); closeModal(); await loadCleanup(); await loadDrives(); }
+    try { const result = await call('cleanCategories', selected.map(c => c.id), [], trash, scanId); const count = result.deletedFiles ?? result.successCount ?? 0; const failed = result.failedCount ?? result.failCount ?? 0; const skipped=result.skippedCount||0; toast(`${number(count)} dosya ${trash ? 'Geri Dönüşüm Kutusu’na gönderildi' : 'temizlendi'}.${skipped?` ${number(skipped)} dosya kullanım/izin/değişiklik nedeniyle atlandı.`:''}${failed ? ` ${number(failed)} işlem hatası.` : ''}`, failed ? '' : 'success'); modalBusy(false); closeModal(); await loadCleanup(); await loadDrives();if(state.tab==='ai')await window.loadAIStorage?.(true);if(failed||skipped)openModal('Temizlik sonucu','İŞLEM AYRINTILARI',`<p>${number(count)} dosya temizlendi · ${number(skipped)} atlandı · ${number(failed)} hata</p><div class="warning-box">${(result.errors||[]).map(esc).join('<br>')}</div><div class="modal-item-list">${(result.skippedReasons||[]).map(item=>`<div class="modal-item"><div><strong>${esc(item.name)}</strong><small>${esc(item.reason)}</small></div></div>`).join('')}</div>`,[{label:'Kapat',click:closeModal}]); }
     catch (e) { modalBusy(false); toast(errorMessage(e), 'error'); }
   } }]);
 }
@@ -653,7 +654,7 @@ function bindEvents() {
   $('btnLargePrev').onclick = () => { state.large.offset = Math.max(0, state.large.offset - PAGE_SIZE); loadLarge(); }; $('btnLargeNext').onclick = () => { state.large.offset += PAGE_SIZE; loadLarge(); };
   $('checkAllLargeFiles').onchange = () => { for (const x of state.largePage.items) { if ($('checkAllLargeFiles').checked) state.selected.set(x.path, x); else state.selected.delete(x.path); } renderLarge(); };
   $('btnDeleteSelectedLarge').onclick = () => confirmDelete([...state.selected.values()]); $('btnMoveSelectedLarge').onclick = () => moveItems([...state.selected.values()]);
-  $('btnRescanCleanups').onclick = loadCleanup; $('btnQuickClean').onclick = () => confirmCleanup(categories().filter(c => c.autoClean && c.totalBytes > 0));
+  $('btnRescanCleanups').onclick = loadCleanup; $('btnQuickClean').onclick = () => confirmCleanup(categories().filter(c => c.autoClean && c.totalBytes > 0),state.cleanup?.scanId,true);
   $('btnSelectSafeOnly').onclick = () => { state.selectedCleanup = new Set(categories().filter(c => c.autoClean && c.totalBytes > 0).map(c => c.id)); renderCleanup(); }; $('btnDeselectAllCleanups').onclick = () => { state.selectedCleanup.clear(); renderCleanup(); }; $('btnCleanSelected').onclick = () => confirmCleanup(categories().filter(c => state.selectedCleanup.has(c.id)));
   $('btnRefreshPrograms').onclick = loadPrograms; $('programSearchInput').addEventListener('input', debounce(renderPrograms)); $('btnWindowsApps').onclick = () => call('openSystemSettings', 'apps').catch(e => toast(errorMessage(e), 'error'));
   $('btnModalClose').onclick = closeModal; $('modalOverlay').onclick = e => { if (e.target === $('modalOverlay')) closeModal(); };
